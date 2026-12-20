@@ -2,6 +2,8 @@
 
 Guia prático e script auxiliar para instalar o **Google Antigravity** (v2.0+) no Linux — integrando o aplicativo ao menu de aplicativos, barra de tarefas/dock (GNOME / Zorin OS / Ubuntu) e terminal.
 
+🌐 **Página no blog:** [tyagoalves.github.io/projetos/antigravity-no-linux](https://tyagoalves.github.io/projetos/antigravity-no-linux/)
+
 > **Por que isso é necessário?**  
 > A partir da versão 2.0, o Google distribui o Antigravity para Linux como um arquivo compactado (`.tar.gz`), e não mais via pacote `.deb` ou repositório APT (que atendia apenas a linha legada 1.x).
 
@@ -10,6 +12,7 @@ Guia prático e script auxiliar para instalar o **Google Antigravity** (v2.0+) n
 ## Pré-requisitos
 
 - Distribuição Linux com `glibc >= 2.28` (ex.: Zorin OS 18, Ubuntu 20+, Debian 10+, Fedora 36+)
+- `python3` (opcional, usado para extrair o `icon.png` oficial de `resources/app.asar`; se ausente, usa ícone padrão `applications-development`)
 - Pacote `.tar.gz` (ou pasta já extraída) baixado em [antigravity.google/download](https://antigravity.google/download)
 
 ---
@@ -49,25 +52,31 @@ sudo ./install-antigravity.sh --system ~/Downloads/Antigravity
 
 # Modo sistema
 sudo ./install-antigravity.sh --system --uninstall
+
+# Ajuda e flags disponíveis (como root, --system é selecionado automaticamente)
+./install-antigravity.sh --help
 ```
 
 ---
 
 ## Opção 2: Instalação manual passo a passo
 
-Exemplo instalando para o usuário atual (para instalar em `/opt`, substitua `~/.local/share/antigravity` por `/opt/antigravity`, `~/.local/bin` por `/usr/local/bin` e `~/.local/share/applications` por `/usr/share/applications` usando `sudo`):
+Exemplo instalando para o usuário atual. Para instalar em `/opt` com `sudo`, substitua `~/.local/share/antigravity` por `/opt/antigravity`, `~/.local/bin` por `/usr/local/bin`, `~/.local/share/icons` por `/usr/share/icons` e `~/.local/share/applications` por `/usr/share/applications` — e ajuste as permissões do sandbox: `sudo chown root:root /opt/antigravity/chrome-sandbox && sudo chmod 4755 /opt/antigravity/chrome-sandbox`.
 
 ### 1. Copiar a pasta extraída
 
 ```bash
-mkdir -p ~/.local/share/antigravity ~/.local/bin ~/.local/share/applications
+mkdir -p ~/.local/share/antigravity ~/.local/bin ~/.local/share/icons/hicolor/512x512/apps ~/.local/share/applications
 cp -a ~/Downloads/Antigravity/Antigravity-x64/. ~/.local/share/antigravity/
 ```
 
-### 2. Criar o atalho de terminal (`PATH`)
+### 2. Criar o atalho de terminal (`PATH`) e preparar o ícone
 
 ```bash
 ln -sf ~/.local/share/antigravity/antigravity-app ~/.local/bin/antigravity
+# Se tiver o ícone PNG extraído, copie-o para ~/.local/share/icons/hicolor/512x512/apps/antigravity-app.png
+# (ou use o script automático acima, que extrai o icon.png do resources/app.asar via Python 3).
+# Caso prefira não extrair, troque a linha Icon= abaixo por: Icon=applications-development
 ```
 
 ### 3. Criar a entrada no menu de aplicativos (`.desktop`)
