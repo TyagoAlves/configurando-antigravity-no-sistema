@@ -1,6 +1,6 @@
 # Configurando o Google Antigravity no Linux
 
-Guia prático e script auxiliar para instalar o **Google Antigravity** (v2.0+) no sistema Linux — integrando o aplicativo ao menu de aplicativos, barra de tarefas e terminal.
+Guia prático e script auxiliar para instalar o **Google Antigravity** (v2.0+) no Linux — integrando o aplicativo ao menu de aplicativos, barra de tarefas/dock (GNOME / Zorin OS / Ubuntu) e terminal.
 
 > **Por que isso é necessário?**  
 > A partir da versão 2.0, o Google distribui o Antigravity para Linux como um arquivo compactado (`.tar.gz`), e não mais via pacote `.deb` ou repositório APT (que atendia apenas a linha legada 1.x).
@@ -9,81 +9,88 @@ Guia prático e script auxiliar para instalar o **Google Antigravity** (v2.0+) n
 
 ## Pré-requisitos
 
-- Distribuição Linux baseada em Debian/Ubuntu (ex.: Zorin OS, Ubuntu 20+, Linux Mint, Pop!_OS), Fedora 36+ ou similar com `glibc >= 2.28`
-- Arquivo `.tar.gz` baixado em [antigravity.google/download](https://antigravity.google/download)
-
-> **Importante:** se o Antigravity estiver aberto a partir da pasta `Downloads`, feche o aplicativo antes de movê-lo ou rodar o script.
+- Distribuição Linux com `glibc >= 2.28` (ex.: Zorin OS 18, Ubuntu 20+, Debian 10+, Fedora 36+)
+- Pacote `.tar.gz` (ou pasta já extraída) baixado em [antigravity.google/download](https://antigravity.google/download)
 
 ---
 
-## Opção 1: Instalação automática com o script
+## Opção 1: Instalação automática com o script (recomendado)
 
-O script [`install-antigravity.sh`](./install-antigravity.sh) detecta o executável e o ícone automaticamente, instala em `/opt/antigravity`, cria o comando `antigravity` no terminal e adiciona o ícone ao menu do sistema.
+O script [`install-antigravity.sh`](./install-antigravity.sh):
+- Aceita o arquivo `.tar.gz` **ou** a pasta já extraída (como `~/Downloads/Antigravity`, descendo automaticamente até `Antigravity-x64`)
+- Detecta o executável real (`antigravity-app`)
+- Extrai automaticamente o ícone oficial (`icon.png`) de dentro de `resources/app.asar`
+- Cria o comando `antigravity` no terminal
+- Registra a entrada `antigravity-app.desktop` no menu do sistema (compatível com o `desktopName` oficial do aplicativo)
 
-### Passando o arquivo `.tar.gz`
+### Instalação para o usuário atual (sem `sudo`, recomendada)
+
+Instala em `~/.local/share/antigravity`, `~/.local/bin/antigravity` e `~/.local/share/applications/antigravity-app.desktop`:
 
 ```bash
 chmod +x install-antigravity.sh
-sudo ./install-antigravity.sh ~/Downloads/Antigravity*.tar.gz
+./install-antigravity.sh ~/Downloads/Antigravity
 ```
 
-### Passando a pasta já extraída
+*(Ou passando o `.tar.gz` diretamente: `./install-antigravity.sh ~/Downloads/Antigravity*.tar.gz`.)*
+
+### Instalação para todos os usuários (`/opt/antigravity`, com `sudo`)
 
 ```bash
 chmod +x install-antigravity.sh
-sudo ./install-antigravity.sh ~/Downloads/Antigravity
+sudo ./install-antigravity.sh --system ~/Downloads/Antigravity
 ```
 
 ### Desinstalação
 
 ```bash
-sudo ./install-antigravity.sh --uninstall
+# Modo usuário
+./install-antigravity.sh --user --uninstall
+
+# Modo sistema
+sudo ./install-antigravity.sh --system --uninstall
 ```
 
 ---
 
 ## Opção 2: Instalação manual passo a passo
 
-### 1. Extrair e mover para `/opt/antigravity`
+Exemplo instalando para o usuário atual (para instalar em `/opt`, substitua `~/.local/share/antigravity` por `/opt/antigravity`, `~/.local/bin` por `/usr/local/bin` e `~/.local/share/applications` por `/usr/share/applications` usando `sudo`):
+
+### 1. Copiar a pasta extraída
 
 ```bash
-tar -xzf ~/Downloads/Antigravity*.tar.gz -C /tmp/antigravity-extract
-sudo mv /tmp/antigravity-extract/* /opt/antigravity
+mkdir -p ~/.local/share/antigravity ~/.local/bin ~/.local/share/applications
+cp -a ~/Downloads/Antigravity/Antigravity-x64/. ~/.local/share/antigravity/
 ```
-
-*(Se você já extraiu em `~/Downloads`, basta mover a pasta diretamente com `sudo mv ~/Downloads/PastaDoAntigravity /opt/antigravity`.)*
 
 ### 2. Criar o atalho de terminal (`PATH`)
 
-Verifique o nome do binário dentro de `/opt/antigravity` (`Antigravity` ou `antigravity`) e crie o link simbólico:
-
 ```bash
-sudo ln -sf /opt/antigravity/Antigravity /usr/local/bin/antigravity
+ln -sf ~/.local/share/antigravity/antigravity-app ~/.local/bin/antigravity
 ```
 
 ### 3. Criar a entrada no menu de aplicativos (`.desktop`)
 
 ```bash
-sudo tee /usr/share/applications/antigravity.desktop > /dev/null << 'EOF'
+cat > ~/.local/share/applications/antigravity-app.desktop << EOF
 [Desktop Entry]
-Name=Google Antigravity
-Comment=AI-first development platform
-Exec=/opt/antigravity/Antigravity %U
-Icon=/opt/antigravity/resources/app/icon.png
+Name=Antigravity
+Comment=Antigravity - Agentic Desktop Application
+Exec=${HOME}/.local/share/antigravity/antigravity-app %U
+Icon=${HOME}/.local/share/icons/hicolor/512x512/apps/antigravity-app.png
 Terminal=false
 Type=Application
-Categories=Development;Utility;
+Categories=Development;IDE;
 StartupNotify=true
-StartupWMClass=Antigravity
+StartupWMClass=antigravity
 EOF
 ```
-
-*(Caso o ícone esteja em outro subdiretório, encontre o caminho exato com `find /opt/antigravity -name "*.png"`.)*
 
 ### 4. Atualizar o banco de aplicativos do sistema
 
 ```bash
-sudo update-desktop-database /usr/share/applications
+update-desktop-database ~/.local/share/applications
 ```
 
 ---
@@ -94,15 +101,15 @@ Para atualizar o Antigravity no futuro:
 
 1. Feche o aplicativo.
 2. Baixe o novo `.tar.gz` em [antigravity.google/download](https://antigravity.google/download).
-3. Rode novamente o script (`sudo ./install-antigravity.sh ~/Downloads/Antigravity-novo.tar.gz`) ou substitua o conteúdo de `/opt/antigravity`.
+3. Rode novamente o script (`./install-antigravity.sh ~/Downloads/Antigravity-novo.tar.gz`).
 
-Suas configurações, login e histórico ficam armazenados na sua pasta pessoal (`~/.gemini` e `~/.config`) e permanecem intactos.
+Suas configurações, login e histórico ficam em `~/.gemini` e `~/.config` e permanecem intactos.
 
 ---
 
 ## CLI oficial (`agy`)
 
-Se você também quiser instalar a interface de linha de comando oficial do Antigravity (`agy`), utilize o instalador oficial do Google:
+Para instalar também a interface de linha de comando oficial do Antigravity (`agy`):
 
 ```bash
 curl -fsSL https://antigravity.google/cli/install.sh | bash
